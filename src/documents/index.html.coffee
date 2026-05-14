@@ -94,6 +94,40 @@ aside '.app', ->
 								span '.icon.icon-trash', ->
 								text 'Delete'
 
+	section '.page-create.modal', ->
+		header ->
+			span '.title', -> 'Create New Page'
+
+		div '.body', ->
+			form '.page-create-form', action:'', method:'PUT', ->
+				div '.field.field-page-title', ->
+					label -> 'Page Title'
+					input '.create-page-title', type:'text', placeholder:'My New Page', ->
+
+				div '.field.field-page-filename', ->
+					label -> 'Filename'
+					input '.create-page-filename', type:'text', placeholder:'my-new-page.html', ->
+
+				div '.field.field-page-layout', ->
+					label -> 'Layout'
+					select '.create-page-layout', ->
+						option value:'default', -> 'default'
+
+				div '.field.field-page-template', ->
+					label -> 'Page Template'
+					select '.create-page-template', ->
+						option value:'', -> 'Blank Page'
+						option value:'page', -> 'Page'
+						option value:'post', -> 'Post'
+
+				div '.field.field-page-tags', ->
+					label -> 'Tags (comma separated)'
+					input '.create-page-tags', type:'text', placeholder:'tag1, tag2', ->
+
+				div '.create-page-actions', ->
+					input '.button.button-save.create-page-submit', type:'submit', value:'Create Page'
+					button '.button.button-cancel.create-page-cancel', -> 'Cancel'
+
 	aside '.page-list-container', -> \
 	section '.page-list.main.show-site', ->
 		header ->
@@ -107,6 +141,7 @@ aside '.app', ->
 				li ->
 					text 'Add new'
 					span '.icon.icon-plus', ->
+				li '.button.button-add-page', -> 'New Page'
 				li '.button.button-add-document', -> 'Document'
 				li '.button.button-add-upload', -> 'Upload'
 

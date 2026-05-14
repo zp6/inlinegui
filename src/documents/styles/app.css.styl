@@ -563,3 +563,44 @@ select.collection-list
 	text-align: center
 	border: none
 	box-shadow: none
+
+// ------------------------------------
+// Page Creation Modal
+
+.page-create
+	&.modal
+		position: absolute
+		display: none
+		top: 5rem
+		left: 20%
+		width: 60%
+		z-index: 1000
+		border: 1px solid black
+		box-shadow: 0 0 3px black
+
+	header
+		color: white
+		background: colorSiteBackground
+
+	.create-page-actions
+		margin-top: 1em
+		text-align: right
+
+		.button-save
+			margin-right: 0.5em
+
+	.field
+		margin-bottom: 0.5em
+
+		input
+		select
+			width: 100%
+			padding: 0.3em
+			border: 1px solid colorBorder
+			border-radius: 3px
+			font-family: fontFamilyBody
+
+			&:disabled
+				background: #eee
+				color: #999
+				cursor: not-allowed

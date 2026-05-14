@@ -38,6 +38,9 @@ class App extends View
 		'click .button-add-site': 'clickAddSite'
 		'submit .site-add-form': 'submitSite'
 		'click .site-add-form .button-cancel': 'submitSiteCancel'
+		'click .button-add-page': 'clickAddPage'
+		'submit .page-create-form': 'submitCreatePage'
+		'click .page-create-form .button-cancel': 'cancelCreatePage'
 
 	constructor: ->
 		# Super
@@ -502,6 +505,127 @@ class App extends View
 			})
 
 		# Chain
+		@
+
+	# ---------------------------------
+	# Page Creation
+
+	# Show the create page modal
+	clickAddPage: (e) =>
+		@$el.find('.page-create.modal').show()
+
+		# Populate layout options from available layouts
+		@$el.find('.create-page-layout').empty()
+		layouts = @currentSite?.getCollectionFiles('layouts')
+		if layouts?.models?.length
+			for model in layouts.models
+				@$el.find('.create-page-layout').append $('<option>',
+					text: model.get('title') or model.get('name') or model.get('relativePath')
+					value: model.get('relativePath') or model.get('name')
+				)
+		else
+			@$el.find('.create-page-layout').append $('<option>',
+				text: 'default'
+				value: 'default'
+			)
+
+		# Disable template selection if only one layout or no layouts
+		layoutCount = layouts?.models?.length or 0
+		if layoutCount <= 1
+			@$el.find('.create-page-layout').prop('disabled', true)
+		else
+			@$el.find('.create-page-layout').prop('disabled', false)
+
+		@generateDefaultFilename()
+
+		# Bind auto-filename generation on title input
+		@$el.find('.create-page-title').off('input.createpage').on 'input.createpage', =>
+			@generateDefaultFilename()
+
+		@
+
+	# Auto-generate filename from title
+	generateDefaultFilename: =>
+		title = @$el.find('.create-page-title').val()
+		if title
+			filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '.html'
+			@$el.find('.create-page-filename').val(filename)
+		@
+
+	# Submit the create page form
+	submitCreatePage: (e) =>
+		# Disable click through
+		e.preventDefault()
+		e.stopPropagation()
+
+		# Extract form values
+		title    = @$el.find('.create-page-title').val() or ''
+		filename = @$el.find('.create-page-filename').val() or ''
+		layout   = @$el.find('.create-page-layout').val() or 'default'
+		template = @$el.find('.create-page-template').val() or ''
+		tags     = (@$el.find('.create-page-tags').val() or '').split(',').map((t) -> t.trim()).filter((t) -> t)
+
+		# Validate
+		unless title and filename
+			alert 'Please provide a page title and filename'
+			return @
+
+		# Determine collection path
+		collectionName = @currentFileCollection?.get('name') or 'database'
+
+		# Build relative path based on template type
+		if template is 'post'
+			relativePath = 'posts/' + filename
+		else if template is 'page'
+			relativePath = filename
+		else
+			relativePath = filename
+
+		# Build the new file data
+		fileData =
+			relativePath: relativePath
+			meta:
+				title: title
+				layout: layout
+				tags: tags
+			content: ''
+
+		# Create the file via REST API
+		siteUrl = @currentSite.get('url')
+		siteToken = @currentSite.get('token')
+
+		@request
+			url: "#{siteUrl}/restapi/collection/#{collectionName}/#{relativePath}?securityToken=#{siteToken}"
+			method: 'put'
+			data: fileData
+		, (err, data) =>
+			if err
+				alert 'Error creating page: ' + err.message
+				return
+
+			# Hide modal
+			@$el.find('.page-create.modal').hide()
+
+			# Reset form
+			@$el.find('.create-page-title').val('')
+			@$el.find('.create-page-filename').val('')
+			@$el.find('.create-page-tags').val('')
+
+			# Re-fetch site files to include the new page
+			@currentSite.fetch {}, =>
+				# Re-open current collection to refresh listing
+				@openApp(
+					site: @currentSite
+					fileCollection: @currentFileCollection
+				)
+
+		@
+
+	# Cancel create page
+	cancelCreatePage: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+		@$el.find('.page-create.modal').hide()
 		@
 
 	# Resize our application when the user resizes their browser
