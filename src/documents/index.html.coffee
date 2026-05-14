@@ -94,6 +94,25 @@ aside '.app', ->
 								span '.icon.icon-trash', ->
 								text 'Delete'
 
+	section '.file-upload.modal', ->
+		header ->
+			span '.title', -> 'Upload Files'
+
+		div '.body', ->
+			div '.upload-drop-zone', ->
+				span '.icon.icon-upload', ->
+				text 'Drop files here'
+				span '.upload-or', -> 'or'
+				label '.button.button-browse', ->
+					text 'Browse Files'
+					input '.upload-file-input', type:'file', multiple:'multiple', ->
+
+			div '.upload-file-list', ->
+
+			div '.upload-actions', ->
+				input '.button.button-save.upload-submit', type:'submit', value:'Upload', ->
+				button '.button.button-cancel.upload-cancel', -> 'Cancel'
+
 	section '.page-create.modal', ->
 		header ->
 			span '.title', -> 'Create New Page'

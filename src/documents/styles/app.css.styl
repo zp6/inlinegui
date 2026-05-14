@@ -604,3 +604,112 @@ select.collection-list
 				background: #eee
 				color: #999
 				cursor: not-allowed
+
+// ------------------------------------
+// File Upload Modal
+
+.file-upload
+	&.modal
+		position: absolute
+		display: none
+		top: 5rem
+		left: 20%
+		width: 60%
+		z-index: 1000
+		border: 1px solid black
+		box-shadow: 0 0 3px black
+
+	header
+		color: white
+		background: colorSiteBackground
+
+	.upload-drop-zone
+		border: 2px dashed colorBorder
+		border-radius: 8px
+		padding: 2em
+		text-align: center
+		margin-bottom: 1em
+		transition: all 0.2s ease-out
+		cursor: pointer
+
+		.icon
+			display: block
+			font-size: 2em
+			margin-bottom: 0.5em
+			color: colorSiteBackground
+
+		.upload-or
+			display: block
+			font-size: 0.8em
+			color: #999
+			margin: 0.3em 0
+
+		.button-browse
+			display: inline-block
+			position: relative
+			cursor: pointer
+
+			input[type="file"]
+				position: absolute
+				top: 0
+				left: 0
+				width: 100%
+				height: 100%
+				opacity: 0
+				cursor: pointer
+
+		&.drag-over
+			border-color: colorSiteBackground
+			background: rgba(231, 98, 103, 0.05)
+
+	.upload-file-list
+		max-height: 200px
+		overflow-y: auto
+		margin-bottom: 1em
+
+	.upload-file-item
+		display: flex
+		align-items: center
+		padding: 0.4em 0.6em
+		border-bottom: 1px solid rgba(0, 0, 0, 0.1)
+		font-size: 0.85em
+
+		.upload-file-name
+			flex: 1
+			overflow: hidden
+			text-overflow: ellipsis
+			white-space: nowrap
+
+		.upload-file-size
+			color: #999
+			margin-left: 0.5em
+			font-size: 0.9em
+
+		.upload-file-progress
+			margin-left: 0.5em
+			color: colorSaveBackground
+			font-weight: bold
+
+		.upload-file-remove
+			margin-left: 0.5em
+			color: colorCancelBackground
+			cursor: pointer
+			font-size: 1.2em
+			line-height: 1
+
+			&:hover
+				color: darken(colorCancelBackground, 20%)
+
+		&.upload-complete
+			.upload-file-progress
+				color: colorSaveBackground
+
+		&.upload-failed
+			.upload-file-progress
+				color: colorCancelBackground
+
+	.upload-actions
+		text-align: right
+
+		.button-save
+			margin-right: 0.5em

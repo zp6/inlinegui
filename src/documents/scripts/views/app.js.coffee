@@ -41,6 +41,13 @@ class App extends View
 		'click .button-add-page': 'clickAddPage'
 		'submit .page-create-form': 'submitCreatePage'
 		'click .page-create-form .button-cancel': 'cancelCreatePage'
+		'click .button-add-upload': 'clickAddUpload'
+		'click .upload-cancel': 'cancelUpload'
+		'click .upload-submit': 'submitUpload'
+		'change .upload-file-input': 'onUploadFileSelect'
+		'dragover .upload-drop-zone': 'onDragOver'
+		'dragleave .upload-drop-zone': 'onDragLeave'
+		'drop .upload-drop-zone': 'onDrop'
 
 	constructor: ->
 		# Super
@@ -505,6 +512,166 @@ class App extends View
 			})
 
 		# Chain
+		@
+
+	# ---------------------------------
+	# File Upload
+
+	uploadFiles: []
+
+	# Show the upload modal
+	clickAddUpload: (e) =>
+		@uploadFiles = []
+		@$el.find('.upload-file-list').empty()
+		@$el.find('.upload-file-input').val('')
+		@$el.find('.upload-submit').addClass('disabled')
+		@$el.find('.file-upload.modal').show()
+		@
+
+	# Cancel upload modal
+	cancelUpload: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+		@$el.find('.file-upload.modal').hide()
+		@
+
+	# Handle file select via input
+	onUploadFileSelect: (e) =>
+		files = e.target.files
+		@addUploadFiles(files)
+		@
+
+	# Drag over
+	onDragOver: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+		$(e.currentTarget).addClass('drag-over')
+		@
+
+	# Drag leave
+	onDragLeave: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+		$(e.currentTarget).removeClass('drag-over')
+		@
+
+	# Drop files
+	onDrop: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+		$(e.currentTarget).removeClass('drag-over')
+		files = e.originalEvent?.dataTransfer?.files or e.dataTransfer?.files or []
+		@addUploadFiles(files)
+		@
+
+	# Add files to upload list
+	addUploadFiles: (fileList) =>
+		$filesList = @$el.find('.upload-file-list')
+		for file in fileList
+			# Validate file type
+			continue  if file.size > 10 * 1024 * 1024  # 10MB limit
+
+			@uploadFiles.push(file)
+			$fileItem = $('<div class="upload-file-item">').html(
+				'<span class="upload-file-name">' + file.name + '</span>' +
+				'<span class="upload-file-size">' + @formatFileSize(file.size) + '</span>' +
+				'<span class="upload-file-progress"></span>' +
+				'<span class="upload-file-remove button" title="Remove">&times;</span>'
+			)
+			$fileItem.data('fileIndex', @uploadFiles.length - 1)
+			$filesList.append($fileItem)
+
+		# Enable/disable upload button
+		if @uploadFiles.length > 0
+			@$el.find('.upload-submit').removeClass('disabled')
+		else
+			@$el.find('.upload-submit').addClass('disabled')
+		@
+
+	# Format file size
+	formatFileSize: (bytes) ->
+		return '0 B'  unless bytes
+		units = ['B', 'KB', 'MB', 'GB']
+		i = 0
+		while bytes >= 1024 and i < units.length - 1
+			bytes /= 1024
+			i++
+		bytes.toFixed(1) + ' ' + units[i]
+
+	# Submit upload
+	submitUpload: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+
+		return  unless @uploadFiles.length
+
+		self = @
+		$submitBtn = @$el.find('.upload-submit')
+		$submitBtn.addClass('disabled').val('Uploading...')
+
+		collectionName = @currentFileCollection?.get('name') or 'database'
+		siteUrl = @currentSite.get('url')
+		siteToken = @currentSite.get('token')
+
+		completed = 0
+		total = @uploadFiles.length
+
+		for file, index in @uploadFiles
+			do (file, index) ->
+				$formData = new FormData()
+				$formData.append('file', file)
+
+				$fileItem = self.$el.find('.upload-file-item').eq(index)
+				$progress = $fileItem.find('.upload-file-progress')
+
+				xhr = new XMLHttpRequest()
+				xhr.open('PUT', "#{siteUrl}/restapi/collection/#{collectionName}/#{file.name}?securityToken=#{siteToken}")
+
+				xhr.upload.onprogress = (e) ->
+					if e.lengthComputable
+						pct = Math.round((e.loaded / e.total) * 100)
+						$progress.text(pct + '%')
+
+				xhr.onload = ->
+					completed++
+					if xhr.status >= 200 and xhr.status < 300
+						$progress.text('Done')
+						$fileItem.addClass('upload-complete')
+					else
+						$progress.text('Failed')
+						$fileItem.addClass('upload-failed')
+
+					if completed is total
+						# Refresh file list
+						self.currentSite.fetch {}, ->
+							self.openApp(
+								site: self.currentSite
+								fileCollection: self.currentFileCollection
+							)
+						# Close modal after short delay
+						setTimeout ->
+							self.$el.find('.file-upload.modal').hide()
+							$submitBtn.removeClass('disabled').val('Upload')
+						, 1500
+
+				xhr.onerror = ->
+					completed++
+					$progress.text('Error')
+					$fileItem.addClass('upload-failed')
+
+					if completed is total
+						self.currentSite.fetch {}, ->
+							self.openApp(
+								site: self.currentSite
+								fileCollection: self.currentFileCollection
+							)
+						setTimeout ->
+							self.$el.find('.file-upload.modal').hide()
+							$submitBtn.removeClass('disabled').val('Upload')
+						, 1500
+
+				xhr.send($formData)
+
 		@
 
 	# ---------------------------------
